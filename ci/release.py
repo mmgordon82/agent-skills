@@ -83,6 +83,30 @@ def branch_tip() -> str | None:
     return run("git", "rev-parse", f"origin/{BRANCH}")
 
 
+def push_release(commit: str, parent: str | None) -> None:
+    """Push a release commit based on parent, with one retry if the remote is unchanged."""
+    ref = f"refs/heads/{BRANCH}"
+    lease = f"--force-with-lease={ref}:{parent or ''}"
+    for attempt in range(2):
+        try:
+            run("git", "push", lease, "origin", f"{commit}:{ref}")
+        except SystemExit as error:
+            try:
+                remote = run("git", "ls-remote", "--refs", "origin", ref).partition("\t")[0] or None
+            except SystemExit as lookup_error:
+                raise SystemExit(f"{error}\nCould not verify {ref}: {lookup_error}") from lookup_error
+            if remote == commit:
+                print(f"{BRANCH} already points to {commit[:7]} after the push error")
+                return
+            if remote != parent:
+                raise SystemExit(f"{error}\n{ref} moved during publication; retry from its new tip.") from error
+            if attempt == 1:
+                raise
+            typer.echo(f"{error}\n{ref} is unchanged; retrying the push once.", err=True)
+        else:
+            return
+
+
 def published() -> str | None:
     """Commit of the latest published GitHub release; the base for comparing and for the changelog."""
     r = subprocess.run(["gh", "release", "view", "--json", "tagName", "-q", ".tagName"], cwd=ROOT, capture_output=True, text=True)
@@ -164,7 +188,7 @@ def main(dry_run: Annotated[bool, typer.Option(help="Write notes and archives to
         if tip and tree != run("git", "rev-parse", f"{tip}^{{tree}}") and not dry_run:
             # A failed publish left unpublished content on the branch; point it back at the release.
             fix = run("git", "commit-tree", tree, "-p", tip, "-m", f"Restore last release ({prev[:7]})")
-            run("git", "push", "origin", f"{fix}:refs/heads/{BRANCH}")
+            push_release(fix, tip)
             print(f"{BRANCH} restored to the last release's content")
         print(f"dist/ is identical to the last release ({prev[:7]}); nothing to release")
         return
@@ -199,7 +223,7 @@ def main(dry_run: Annotated[bool, typer.Option(help="Write notes and archives to
     else:
         msg = f"Release {version}\n\nSource: {run('git', 'rev-parse', 'HEAD')}"
         commit = run("git", "commit-tree", tree, *(["-p", tip] if tip else []), "-m", msg)
-        run("git", "push", "origin", f"{commit}:refs/heads/{BRANCH}")
+        push_release(commit, tip)
     run("gh", "release", "create", version, "--target", commit, "--title", version,
         "--notes-file", str(notes), *archives)
     print(f"released {version}: {BRANCH} @ {commit[:7]}")

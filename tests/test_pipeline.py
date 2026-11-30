@@ -160,6 +160,50 @@ class PipelineTests(unittest.TestCase):
             self.assertEqual(result.exit_code, 1)
             self.assertIn("not installed", result.output)
 
+    def test_release_push_retries_once_when_the_remote_is_unchanged(self) -> None:
+        parent, commit = "a" * 40, "b" * 40
+        ref = "refs/heads/release"
+        push = ("git", "push", f"--force-with-lease={ref}:{parent}", "origin", f"{commit}:{ref}")
+        lookup = ("git", "ls-remote", "--refs", "origin", ref)
+        with (
+            patch.object(release, "run", side_effect=[SystemExit("push rejected"), f"{parent}\t{ref}", ""]) as run,
+            contextlib.redirect_stderr(io.StringIO()),
+        ):
+            release.push_release(commit, parent)
+        self.assertEqual([call.args for call in run.call_args_list], [push, lookup, push])
+
+    def test_release_push_accepts_an_update_that_landed_despite_the_error(self) -> None:
+        commit = "b" * 40
+        with (
+            patch.object(release, "run", side_effect=[SystemExit("connection lost"), f"{commit}\trefs/heads/release"]) as run,
+            contextlib.redirect_stdout(io.StringIO()),
+        ):
+            release.push_release(commit, None)
+        self.assertEqual(run.call_count, 2)
+        self.assertIn("--force-with-lease=refs/heads/release:", run.call_args_list[0].args)
+
+    def test_release_push_stops_if_the_remote_moved_or_cannot_be_verified(self) -> None:
+        for lookup_result, message in (
+            (f"{'c' * 40}\trefs/heads/release", "moved during publication"),
+            (SystemExit("connection lost"), "Could not verify"),
+        ):
+            with (
+                self.subTest(message=message),
+                patch.object(release, "run", side_effect=[SystemExit("push rejected"), lookup_result]) as run,
+                self.assertRaisesRegex(SystemExit, message),
+            ):
+                release.push_release("b" * 40, "a" * 40)
+            self.assertEqual(run.call_count, 2)
+
+    def test_release_push_surfaces_a_second_failure(self) -> None:
+        with (
+            patch.object(release, "run", side_effect=[SystemExit("push rejected"), "", SystemExit("still rejected"), ""]) as run,
+            contextlib.redirect_stderr(io.StringIO()),
+            self.assertRaisesRegex(SystemExit, "still rejected"),
+        ):
+            release.push_release("b" * 40, None)
+        self.assertEqual(run.call_count, 4)
+
     def test_release_publishes_fallback_notes_then_fails(self) -> None:
         with self.temporary_directory() as tmp:
             root = Path(tmp)
