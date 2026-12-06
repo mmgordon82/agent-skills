@@ -10,6 +10,7 @@
 - Against the upstream original, a patch changes only the frontmatter keys in FRONTMATTER_VALUE_CHANGES and
   adds or removes only those in FRONTMATTER_ADD_REMOVE.
 - The only YAML file a patch adds is agents/openai.yaml, with only the keys in OPENAI_YAML_KEYS.
+- Patches preserve each upstream LICENSE copied by license_file.
 - Skills from an upstream with `tiered = true` name no vendor model ids; their patches map models through tiers.
 
 ci/fix_patches.py also runs the fixer-only checks: lines a patch added survive, and typed-only state holds.
@@ -143,6 +144,18 @@ def check_frontmatter_changes(built: BuiltSkills) -> list[str]:
     return problems
 
 
+def check_upstream_licenses(built: BuiltSkills) -> list[str]:
+    problems = []
+    for upstream in built.upstreams.values():
+        if not upstream.license_file:
+            continue
+        for skill in upstream.skills:
+            license = built.dist / skill / "LICENSE"
+            if not license.is_file() or license.read_bytes() != (built.base / skill / "LICENSE").read_bytes():
+                problems.append(f"{skill}: patch removes or changes the upstream LICENSE")
+    return problems
+
+
 def check_added_yaml(built: BuiltSkills) -> list[str]:
     problems = []
     base, dist, skills = built.base, built.dist, built.skills()
@@ -224,7 +237,7 @@ def check_typed_state(old_dist: Path, new_dist: Path, skills: list[str]) -> list
 
 # Always-on checks. A new one takes BuiltSkills and returns problem strings; append it here.
 # Fixer-only checks (added lines, typed-only state) stay separate: they need the previous build.
-CHECKS: list[Check] = [check_skill_files, check_frontmatter_changes, check_added_yaml, check_vendor_ids]
+CHECKS: list[Check] = [check_skill_files, check_frontmatter_changes, check_upstream_licenses, check_added_yaml, check_vendor_ids]
 
 
 def run_checks(built: BuiltSkills) -> list[str]:

@@ -31,3 +31,10 @@ repo = "mattpocock/skills"
 rev = "255351f0a1d3a3a1b6fcf87200c1110f5e8c5777"
 license = "MIT"
 paths = { writing-for-agents = "skills/productivity/writing-for-agents", git-guardrails-claude-code = "skills/misc/git-guardrails-claude-code" }
+
+[emilkowalski]
+license_file = "LICENSE"
+repo = "emilkowalski/skills"
+rev = "64eb3deb9a5fbfa041faf783e0bc3fd635872e9c"
+license = "MIT"
+paths = { write-swift = "skills/write-swift", emil-design-eng = "skills/emil-design-eng", apple-design = "skills/apple-design", animate-expo = "skills/animate-expo", mobile-native = "skills/mobile-native" }

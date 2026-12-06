@@ -21,7 +21,7 @@
 <text x="42" y="246.0" class="sans" font-size="18" font-weight="400" fill="#9198a1" text-anchor="start" >for every coding agent.</text>
 <path d="M424.0,154.0 q0,-10 10,-10 h30 l10,12 h52 q10,0 10,10 v62 q0,10 -10,10 h-92 q-10,0 -10,-10 z" fill="#151b23" stroke="#e6edf3" stroke-width="2"/>
 <line x1="424.0" y1="170.0" x2="536.0" y2="170.0" stroke="#30363d" stroke-width="2"/>
-<text x="480" y="206.0" class="mono" font-size="14" font-weight="400" fill="#9198a1" text-anchor="middle" >SKILL.md ×60</text>
+<text x="480" y="206.0" class="mono" font-size="14" font-weight="400" fill="#9198a1" text-anchor="middle" >SKILL.md ×66</text>
 <text x="480" y="258.0" class="mono" font-size="15" font-weight="600" fill="#e6edf3" text-anchor="middle" >~/.agents/skills</text>
 <text x="480" y="280.0" class="sans" font-size="14" font-weight="400" fill="#9198a1" text-anchor="middle" >one copy</text>
 <path class="flow" d="M540.0,186.0 C660.0,186.0 660.0,42.0 780,42.0" fill="none" stroke="#9198a1" stroke-width="1.6" marker-end="url(#arrow)"/>

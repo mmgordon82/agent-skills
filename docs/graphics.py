@@ -12,6 +12,7 @@ import re
 import sys
 import tomllib
 from html import escape
+from itertools import cycle
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -34,14 +35,16 @@ COLUMNS = [
      ("Agent setup", ["run-validation", "agent-workdir", "handoff", "skill-critique"])],
     [("Used by /poteto-mode", ["principle-*", "why", "how", "interrogate", "figure-it-out", "show-me-your-work",
                                "tdd", "ketchup", "benchmark-checklist", "create-*"]),
-     ("Design & UI", ["impeccable", "design-taste-frontend", "pfd"])],
+     ("Design & UI", ["impeccable", "design-taste-frontend", "pfd", "emil-design-eng", "apple-design",
+                      "animate-expo", "mobile-native"])],
     [("Ship & secure", ["ship-audit", "security-hunt", "web-perimeter-audit", "db-migrations",
-                        "git-guardrails-claude-code", "docker-packaging", "airgap"]),
-     ("Writing", ["unslop", "technical-writing", "no-comments", "writing-for-agents"])],
+                        "git-guardrails-claude-code", "docker-packaging", "airgap", "reverse-engineer-anything"]),
+     ("Writing", ["unslop", "technical-writing", "no-comments", "writing-for-agents", "write-swift"])],
 ]
 # Where the forks in skills/ came from (they carry their own LICENSE).
 FORKS = {"pbakaus/impeccable": ["impeccable"],
-         "affaan-m/everything-claude-code": ["db-migrations", "security-hunt", "ship-audit", "web-perimeter-audit"]}
+         "affaan-m/everything-claude-code": ["db-migrations", "security-hunt", "ship-audit", "web-perimeter-audit"],
+         "morluto/rea": ["reverse-engineer-anything"]}
 sys.path.insert(0, str(ROOT / "skills" / "skill-critique" / "scripts"))
 from agents import load_agents  # noqa: E402
 
@@ -247,18 +250,9 @@ def pot(c: dict, info: dict) -> str:
              for f, n in FORKS.items()]
     bottom = forks[:1] + [("mine/", "own skills", plural(len(own), "skill"), c["own"])] + forks[1:]
     top_x = spread([chip_width(*ing[:3]) for ing in top])
-    if len(bottom) != len(top) - 1:
-        raise SystemExit(f"pot(): {len(bottom)} lower chips need {len(bottom) + 1} upstreams above them to sit between")
-    # Each lower chip sits in a gap between two upper chips, so the upper chips' lines fall past it.
-    # The widest lower chip takes the widest gap.
-    gaps = sorted(zip(top_x, top_x[1:]), key=lambda g: g[1] - g[0])
-    bottom = sorted(bottom, key=lambda ing: chip_width(*ing[:3]))
-    for ing, (a, z) in zip(bottom, gaps):
-        if chip_width(*ing[:3]) > z - a - 16:
-            raise SystemExit(f"pot(): {ing[1]} is too wide for the gap between the upstream chips above it")
-    bottom_x = [(a + z) / 2 for a, z in gaps]
-    placed = ([(x, 64, r, ing) for x, r, ing in zip(top_x, [-3, 2, -2, 3], top)]
-              + [(x, 164, r, ing) for x, r, ing in zip(bottom_x, [2, -2, -3], bottom)])
+    bottom_x = spread([chip_width(*ing[:3]) for ing in bottom])
+    placed = ([(x, 64, r, ing) for x, r, ing in zip(top_x, cycle([-3, 2, -2, 3]), top)]
+              + [(x, 164, r, ing) for x, r, ing in zip(bottom_x, cycle([2, -2, -3]), bottom)])
 
     b = []
     PX, MY = 280, 270  # pot center x, mouth y

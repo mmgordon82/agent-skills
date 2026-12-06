@@ -30,6 +30,7 @@ UPSTREAMS = ROOT / "upstreams.toml"
 DIST = ROOT / "dist"
 SETTINGS = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "agent-skills" / "settings.toml"
 JUNK = {".DS_Store", "__pycache__", ".git"}
+MAX_SKILL_CHARS = 16_000  # Bloks' instruction-body limit; references live beside SKILL.md.
 # Model ids and versioned display names; harness names such as Claude Code stay intact.
 MODEL_REF = re.compile(r"\b(?:claude|gemini|gpt|grok|kimi)-[a-z0-9.-]*\d(?:[a-z0-9.-]*[a-z0-9])?\b"
                        r"|\b[a-z0-9.-]+-(?:x?high|medium|low)-fast\b"
@@ -234,6 +235,12 @@ def build_into(out: Path, ups: dict[str, Upstream]) -> list[Step]:
     for skill in sorted(p for p in OWN.iterdir() if p.is_dir()):
         copy(skill, out / skill.name)
         rows.append(Step("skills/", skill.name))
+    for md in sorted(out.glob("*/SKILL.md")):
+        text = md.read_text()
+        match = re.match(r"^---\r?\n.*?\r?\n---\r?\n?([\s\S]*)$", text, re.S)
+        length = len((match[1] if match else text).strip())
+        if length > MAX_SKILL_CHARS:
+            rows.append(Step("size", md.parent.name, f"SKILL.md body is {length:,} characters (limit {MAX_SKILL_CHARS:,}); move reference material into supporting files"))
     return rows
 
 

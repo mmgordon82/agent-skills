@@ -80,7 +80,7 @@ All `build.py` commands: [docs/maintaining.md](docs/maintaining.md#buildpy-comma
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/pot-dark.svg">
-  <img alt="A cooking pot. Ingredients fall into it: four pinned upstream repos (backnotprop/pstack, Leonxlnx/taste-skill, skovalik/perception-first-design, mattpocock/skills), two fork sources (pbakaus/impeccable, affaan-m/everything-claude-code) and my own skills. The recipe is upstreams.toml; it serves one skill set to every registered agent." src="docs/assets/pot-light.svg" width="100%">
+  <img alt="A cooking pot. Ingredients fall into it: five upstream repos, three fork sources and my own skills. The recipe is upstreams.toml; it serves one skill set to every registered agent." src="docs/assets/pot-light.svg" width="100%">
 </picture>
 
 Most good skills come from someone else's repo, and using them as-is is rarely right:
@@ -168,6 +168,10 @@ pstack skills that `/poteto-mode` and the other pstack skills call by name. All 
 | `impeccable` | fork of pbakaus/impeccable | The lead UI workflow: build, critique, audit, polish. Adds `reference/usability.md`, about 55k characters of usability heuristics the skill reads before any UX judgment. |
 | `/design-taste-frontend` | taste-skill + patch | Opinionated website builder for company, landing and product sites. Has its own finish gate. |
 | `/pfd` | perception-first-design + patch | Perception-First Design analysis: analyze, evaluate, solve. |
+| `emil-design-eng` | emilkowalski + patch | Design engineering: component interactions, animation decisions and polish. |
+| `apple-design` | emilkowalski + patch | Apple-style gestures, motion, materials and typography for the web. |
+| `animate-expo` | emilkowalski + patch | React Native and Expo animations, gestures and haptics. |
+| `mobile-native` | emilkowalski + patch | Mobile web interaction, viewport, touch and safe-area fixes. |
 
 ### Ship & secure
 
@@ -180,6 +184,7 @@ pstack skills that `/poteto-mode` and the other pstack skills call by name. All 
 | `git-guardrails-claude-code` | mattpocock + patch | Claude Code hooks that block destructive git commands. The patch adds a hook that blocks `--no-verify` and edits to lint, format and pre-commit configs. |
 | `docker-packaging` | own | Docker-first packaging: one small dockerizable app, existing tagged images over new Dockerfiles, Docker only where it validates something. |
 | `airgap` | own | Only for targets you call offline. Build it: internal mirrors (optionally from [settings](#customize)), sensible version pins, no public fetches, vendored assets. Prove it: isolated runs (`--network none`, Linux netns), a network probe, a browser request audit, Playwright offline and native-error recipes, a public-host scan. |
+| `reverse-engineer-anything` | fork of morluto/rea | Routes shipped artifacts and runtime investigations through REA, with evidence and recovery guides. |
 
 ### Writing
 
@@ -189,6 +194,7 @@ pstack skills that `/poteto-mode` and the other pstack skills call by name. All 
 | `technical-writing` | pstack + patch | READMEs, runbooks, RFCs, PR text: Diátaxis, Google style, Simplified Technical English, Global English. |
 | `/no-comments` | pstack + patch | Sends the "Comment Sicko" reviewer after unnecessary comments. |
 | `writing-for-agents` | mattpocock + patch | How to write skills, AGENTS.md and CLAUDE.md that agents follow. |
+| `write-swift` | emilkowalski + patch | Modern Swift types, concurrency, APIs, performance and testing. |
 
 ## What I patched, and why
 
@@ -196,9 +202,14 @@ Each line is the first line of the patch's `Why:` header. Below it, every header
 
 | Patch | Why |
 |---|---|
+| [emilkowalski/animate-expo](patches/emilkowalski/animate-expo.patch) | Keep animate-expo's complete instructions within the 16,000-character entrypoint limit. |
+| [emilkowalski/apple-design](patches/emilkowalski/apple-design.patch) | Keep apple-design's complete instructions within the 16,000-character entrypoint limit. |
+| [emilkowalski/emil-design-eng](patches/emilkowalski/emil-design-eng.patch) | Keep emil-design-eng's complete instructions within the 16,000-character entrypoint limit. |
+| [emilkowalski/mobile-native](patches/emilkowalski/mobile-native.patch) | Keep mobile-native's complete instructions within the 16,000-character entrypoint limit. |
+| [emilkowalski/write-swift](patches/emilkowalski/write-swift.patch) | Keep write-swift's complete instructions within the 16,000-character entrypoint limit. |
 | [mattpocock/git-guardrails-claude-code](patches/mattpocock/git-guardrails-claude-code.patch) | Add block-weakened-checks.sh: block --no-verify and edits to lint, format and pre-commit configs. |
-| [mattpocock/writing-for-agents](patches/mattpocock/writing-for-agents.patch) | A trigger-first description. |
-| [pfd/pfd](patches/pfd/pfd.patch) | Typed-only /pfd, paths fixed for the flattened layout, version history cut, Codex typed-only. |
+| [mattpocock/writing-for-agents](patches/mattpocock/writing-for-agents.patch) | A trigger-first description, and the cross-agent loading rules this set learned. |
+| [pfd/pfd](patches/pfd/pfd.patch) | Typed-only /pfd, flattened paths, and a complete entrypoint under the 16,000-character body limit. |
 | [pstack/arena](patches/pstack/arena.patch) | Use the panel tier for runners and the judge pool, and model-agnostic fallbacks, instead of Cursor model ids. |
 | [pstack/no-comments](patches/pstack/no-comments.patch) | Comments that survive are one line, two at most. |
 | [pstack/poteto-mode](patches/pstack/poteto-mode.patch) | Define the model tiers (strong, panel) in the Subagents section; playbooks use them instead of Cursor model ids. |
@@ -206,14 +217,17 @@ Each line is the first line of the patch's `Why:` header. Below it, every header
 | [pstack/swarm](patches/pstack/swarm.patch) | Use a strong model at high for workers, and a model-agnostic fallback, instead of a Cursor model id. |
 | [pstack/technical-writing](patches/pstack/technical-writing.patch) | Let the model invoke it, with a trigger-first description, and add four rules from the deleted STE and plain-writing skills. |
 | [pstack/unslop](patches/pstack/unslop.patch) | Let the model invoke it, with a trigger-first description; add rules 34-41 and "How to apply" from three deleted anti-slop skills, plus an STE lint script. |
-| [taste-skill/design-taste-frontend](patches/taste-skill/design-taste-frontend.patch) | Typed-only /design-taste-frontend with a one-line description, in Claude and in Codex. |
+| [taste-skill/design-taste-frontend](patches/taste-skill/design-taste-frontend.patch) | Typed-only /design-taste-frontend, with its full workflow under the 16,000-character body limit. |
 
 Upstream skills that are typed-only (`disable-model-invocation: true`) but ship no Codex policy get `agents/openai.yaml` from the build, so Codex treats them as typed-only too. That needs no patch.
 
-Two upstreams became forks because their diffs would have been the whole skill:
+Forks keep their upstream license and change notes:
 
 - **impeccable** ([CHANGES.md](skills/impeccable/CHANGES.md)) is a trimmed fork. It adds `usability.md`, a no-fake-data rule, mobile viewport rules, and online-by-default assets.
 - **everything-claude-code**: four skills rewritten for self-hosted Python/Go work, each with an `Adapted from … @3f14a10` line and the MIT license.
+- **rea**: the installed `reverse-engineer-anything` skill from [rea-agents-6.9.0](https://github.com/morluto/rea/tree/d74549e495c58eb4a560279fd9f05508401ea0a0), preserving its local tool-count metadata and CLI version, with the target routes moved into `ROUTING.md`.
+
+`SKILL.md` bodies stay under 16,000 characters; larger references live beside the entrypoint. [Bloks import limits and setup](docs/maintaining.md#skill-size-and-bloks).
 
 ## Customize
 
@@ -438,7 +452,8 @@ None of these overwrite anything: `curl` is skipped if the file exists, and `ln 
 | Content | License |
 |---|---|
 | Own skills, `build.py`, `ci/`, `tools/`, `tests/`, docs, template, settings example | [MIT](LICENSE) |
-| pstack, taste-skill and mattpocock skills, plus patches to them | MIT; each built skill carries its upstream `LICENSE` |
+| pstack, taste-skill, mattpocock and emilkowalski skills, plus patches to them | MIT; each built skill carries its upstream `LICENSE` |
 | `pfd` and its patch | CC BY-SA 4.0 (share-alike applies to the adaptation) |
 | `impeccable` | Apache-2.0: `LICENSE`, `NOTICE.md` and `CHANGES.md` in the skill |
 | `ship-audit`, `security-hunt`, `web-perimeter-audit`, `db-migrations` | MIT, adapted from affaan-m/everything-claude-code @3f14a10 |
+| `reverse-engineer-anything` | MIT, adapted from morluto/rea @d74549e; license included in the skill |

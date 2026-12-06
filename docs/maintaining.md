@@ -8,12 +8,25 @@ For working on this repo. Using the skills: [README](../README.md).
 
 | Command | What it does |
 |---|---|
-| `build` | Builds `dist/` from pins, patches and `skills/`. Fails without touching `dist/` if any patch doesn't apply. |
+| `build` | Builds `dist/` from pins, patches and `skills/`. Leaves `dist/` unchanged if a patch fails or a `SKILL.md` body exceeds 16,000 characters. |
 | `verify [--against DIR]` | Builds to a temp dir and diffs every skill against an installed copy (default `~/.agents/skills`). Shows exactly which files differ; missing or changed skills exit 1. |
 | `diff <upstream> [--from DIR]` | Rewrites that upstream's patches from edited skills (default `dist/`). Keeps each patch's `Why:` header. |
 | `bump [UPSTREAM…] [--rev SHA]` | Moves pins to upstream `HEAD` (default: all). A pin moves only if all its patches still apply; otherwise it stays, and the command exits 1. |
 | `workspace <upstream> <dir>` | Starts rebuilding broken patches: lays out the upstream at its pin as a git repo, applies its patches (3-way where they conflict) and lists which to rewrite from their Why. |
 | `install [--target] [--force]` | Points every `~/.agents/skills/<skill>` at `dist/<skill>` (live development; agents link there via npx skills). Creates the settings file if missing. |
+
+## Skill size and Bloks
+
+Keep the workflow in `SKILL.md`; move detailed reference material into linked files beside it. The build enforces Bloks' 16,000-character body limit, excluding frontmatter and surrounding whitespace. Supporting files have separate limits. Make each pointer say when the agent must read the file, and keep files at the skill root when their relative paths depend on that location.
+
+Bloks' setup import copies only `SKILL.md`. For a small text-only skill, ask a Bloks agent to use its folder creation command, then review and add it:
+
+```sh
+bloks skill create --from /absolute/path/to/skill
+bloks skill <id> --file REFERENCE.md
+```
+
+Bloks accepts at most 40 supporting files, 128 KiB per file and 768 KiB total, with paths at most four segments deep. The full `design-taste-frontend` asset tree and `pfd` corpus exceed those limits. Use those two with a native Claude Code or Codex engine that reads `~/.agents/skills/<name>/SKILL.md` and resolves paths against that installed directory. Keep the entire skill folder on disk; importing just its shortened entrypoint does not copy its assets, scripts or references.
 
 ## Working with patches
 
@@ -45,6 +58,7 @@ Checks the PR must pass, all code ([`ci/intent_checks.py`](../ci/intent_checks.p
 - Every `SKILL.md` parses as strict YAML, `name` matches its folder, the description is at most 1024 characters, and typed-only skills have the Codex policy.
 - Against the upstream original, a patch changes only `description` and adds or removes only `disable-model-invocation`. Any other frontmatter change fails; allowing a key is a one-line change in `intent_checks.py`.
 - The only YAML file a patch adds is `agents/openai.yaml`, with only `interface.display_name`, `interface.short_description` and `policy.allow_implicit_invocation: false`.
+- Patches retain each upstream `LICENSE` copied by `license_file` unchanged.
 - An upstream with `tiered = true` (pstack) contains no vendor model ids such as `claude-opus-5-5-high-fast` or `Opus 5.5`; its patches use tiers. The same model-reference pattern drives patch matching and this check. Another upstream opts in by setting the field; the registry name does not.
 - A new always-on check is a function `(BuiltSkills) -> list[str]` appended to `CHECKS` in `ci/intent_checks.py`. Fixer-only checks take the previous build and are called from `ci/fix_patches.py`.
 - Fixer only: every line the old patches added is still there or listed as dropped; no skill flips between typed-only and model-invocable; the model writes only the files git marked as conflicted.
