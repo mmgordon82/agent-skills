@@ -38,7 +38,7 @@ Reapply on a new upstream version:
    migration rules that match old vendor ids, keeping the generic ones (the `unlimited` budget).
 
 diff --git a/setup-pstack/SKILL.md b/setup-pstack/SKILL.md
-index 1a53dcfd3c5a0cd1ebca9c7d75d93390e2ca4d93..23c2ba96e2911633f8d2d5efea5219a06854763c 100644
+index 1a53dcfd3c5a0cd1ebca9c7d75d93390e2ca4d93..10aa7512b82ae2ff17d1e0d42f4680dfca0bb3c4 100644
 --- a/setup-pstack/SKILL.md
 +++ b/setup-pstack/SKILL.md
 @@ -23,15 +23,12 @@ Enumerate the model slugs you can pass to a subagent in this session (Cursor `Ta
