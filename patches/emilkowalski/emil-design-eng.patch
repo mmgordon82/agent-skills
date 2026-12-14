@@ -8,10 +8,10 @@ When rebasing, retain every upstream instruction, update the extracts and their 
 and keep the body under 16,000 characters. Root-level references preserve relative paths.
 
 diff --git a/emil-design-eng/SKILL.md b/emil-design-eng/SKILL.md
-index 5155a4bf33e99028645dbdad4c049a3d209b1f21..bcfba979c12239927d659b9d94e8021612d03c49 100644
+index 72bc823051dfdb7905adfa94a257c23bd21bdd95..272aff4b8f01aebe35fd0132379b3e608009333f 100644
 --- a/emil-design-eng/SKILL.md
 +++ b/emil-design-eng/SKILL.md
-@@ -144,526 +144,9 @@ Speed in animation is not just about feeling snappy — it directly affects how
+@@ -134,526 +134,9 @@ Speed in animation is not just about feeling snappy — it directly affects how
  
  The perception of speed matters as much as actual speed. Easing amplifies this: `ease-out` at 200ms _feels_ faster than `ease-in` at 200ms because the user sees immediate movement.
  
