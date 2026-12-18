@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import contextlib
 import io
+import json
 from pathlib import Path
 import tempfile
 import unittest
@@ -28,25 +29,64 @@ class PipelineTests(unittest.TestCase):
         with (
             patch.object(build, "load", return_value={}),
             patch.object(fix_patches, "broken", return_value={"pstack": "b" * 40}),
-            patch.object(fix_patches, "sh", side_effect=["", url]) as sh,
-            contextlib.redirect_stdout(io.StringIO()) as output,
+            patch.object(fix_patches, "sh", side_effect=["", "aaaaaaa", url]),
+            patch.object(fix_patches, "merge_checked") as merge,
         ):
             self.assertEqual(fix_patches.run(ask=ask), 0)
         ask.assert_not_called()
-        self.assertEqual(sh.call_count, 2)
-        self.assertIn("auto-fix/pstack-bbbbbbb", sh.call_args.args)
-        self.assertIn(url, output.getvalue())
+        merge.assert_called_once_with(url, "auto-fix/aaaaaaa/pstack-bbbbbbb")
 
-    def test_patch_fixer_dispatches_checks_for_the_pushed_branch(self) -> None:
-        branch = "auto-fix/pstack-bbbbbbb"
-        with patch.object(fix_patches, "sh", return_value="") as sh, contextlib.redirect_stdout(io.StringIO()):
-            fix_patches.publish(branch, {"pstack": "b" * 40}, "Rebuilt patches", draft=False, dry_run=False)
-        calls = [call.args for call in sh.call_args_list]
-        push = calls.index(("git", "push", "-q", "--force-with-lease", "origin", branch))
-        dispatch = calls.index(("gh", "workflow", "run", "check.yml", "--ref", branch))
-        create = next(i for i, call in enumerate(calls) if call[:3] == ("gh", "pr", "create"))
-        self.assertLess(push, dispatch)
-        self.assertLess(dispatch, create)
+    def test_new_repair_records_only_passing_validation(self) -> None:
+        head = "b" * 40
+        for draft in (True, False):
+            with self.subTest(draft=draft):
+                def command(*args):
+                    if args[:2] == ("git", "rev-parse"):
+                        return head
+                    if args[:3] == ("gh", "pr", "create"):
+                        body = Path(args[args.index("--body-file") + 1]).read_text()
+                        self.assertEqual(f"Validated repair commit: `{head}`" in body, not draft)
+                        self.assertEqual("--draft" in args, draft)
+                        return "pr-url"
+                    return ""
+
+                with patch.object(fix_patches, "sh", side_effect=command), patch.object(
+                    fix_patches, "merge_checked"
+                ) as merge:
+                    if draft:
+                        with self.assertRaises(fix_patches.FixError):
+                            fix_patches.publish("branch", {}, "report", draft, False)
+                        merge.assert_not_called()
+                    else:
+                        fix_patches.publish("branch", {}, "report", draft, False)
+                        merge.assert_called_once_with("pr-url", "branch")
+
+    def test_only_validated_repair_head_can_merge(self) -> None:
+        branch = "auto-fix/base/pstack-bbbbbbb"
+        head = "b" * 40
+        pr = dict(number=1, state="OPEN", isDraft=False, isCrossRepository=False,
+                  author={"login": "app/github-actions"}, baseRefName="main", headRefName=branch,
+                  headRefOid=head, body=f"Checks passed.\nValidated repair commit: `{head}`")
+        for fields, checked, allowed in [
+            ({}, head, True),
+            ({}, "different commit", False),
+            ({}, "", False),
+            ({"body": "no recorded validation"}, head, False),
+            ({"isDraft": True}, head, False),
+            ({"isCrossRepository": True}, head, False),
+        ]:
+            with self.subTest(fields=fields, checked=checked), patch.object(
+                fix_patches, "sh", side_effect=[json.dumps(pr | fields), "123", "", checked, ""]
+            ) as sh:
+                if allowed:
+                    fix_patches.merge_checked("pr-url", branch)
+                else:
+                    with self.assertRaises(fix_patches.FixError):
+                        fix_patches.merge_checked("pr-url", branch)
+                merges = [call.args for call in sh.call_args_list if "PUT" in call.args]
+                self.assertEqual(len(merges), int(allowed))
+                if allowed:
+                    self.assertIn(f"sha={head}", merges[0])
 
     def test_failed_build_preserves_dist(self) -> None:
         with self.temporary_directory() as tmp:

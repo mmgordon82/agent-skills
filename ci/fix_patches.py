@@ -8,14 +8,15 @@
 For each upstream whose patches no longer apply at its remote HEAD: lay out a workspace at the new commit,
 ask the model to resolve each conflicted file by the patch's header, regenerate the patches, rebuild, and run
 ci/intent_checks.py plus two fixer-only checks (added lines survive; typed-only state holds). One retry
-with the failures fed back. Then push `auto-fix/<upstream>-<sha>` and open a PR (a draft if checks still
-fail). Nothing is released here; after merging, run the release workflow or wait for its weekly schedule.
+with the failures fed back. Then push `auto-fix/<base>/<upstream>-<sha>` and open a PR (a draft if checks still
+fail). The release job merges validated repairs and continues from main.
 
 Needs a clean working tree, OPENAI_API_KEY, and (unless --dry-run) gh and push rights.
 """
 
 from __future__ import annotations
 
+import json
 import shutil
 import subprocess
 import sys
@@ -214,8 +215,9 @@ def attempt(targets: dict[str, str], old: dict[str, build.Upstream], old_patches
 
 def pr_body(targets: dict[str, str], old: dict[str, build.Upstream], rewrites: dict, problems: list[str], usage: Usage) -> str:
     out = ["Upstream moved and some patches stopped applying. This PR rebuilds them from their `Why:` headers "
-           f"with `{MODEL}`, then checks the result. **Review the patch diffs** before merging. "
-           "Then run **Actions → release → Run workflow**, or wait for the weekly release.", ""]
+           f"with `{MODEL}`, then checks the result. "
+           + ("Resolve the failed checks before merging." if problems else
+              "The release job merges the repair after the branch checks pass."), ""]
     for name, new in targets.items():
         u = old[name]
         log = build.git("log", "--oneline", f"{u.rev}..{new}", "--", *u.paths.values(), cwd=u.cache).strip()
@@ -232,6 +234,31 @@ def pr_body(targets: dict[str, str], old: dict[str, build.Upstream], rewrites: d
     return "\n".join(out)
 
 
+def merge_checked(url: str, branch: str) -> None:
+    pr = json.loads(sh("gh", "pr", "view", url, "--json",
+                       "number,author,isDraft,state,isCrossRepository,baseRefName,headRefName,headRefOid,body"))
+    if (pr["state"] != "OPEN" or pr["isDraft"] or pr["isCrossRepository"] or
+            pr["author"]["login"] != "app/github-actions" or
+            pr["baseRefName"] != "main" or pr["headRefName"] != branch):
+        raise FixError(f"repair requires manual review: {url}")
+    head = pr["headRefOid"]
+    if not pr["body"].rstrip().endswith(f"\nValidated repair commit: `{head}`"):
+        raise FixError(f"repair has no recorded validation for {head}; review {url}")
+    run_id = sh("gh", "api", "repos/{owner}/{repo}/actions/workflows/check.yml/dispatches",
+                "-H", "X-GitHub-Api-Version: 2022-11-28", "-F", "return_run_details=true", "-f", f"ref={branch}",
+                "--jq", ".workflow_run_id").strip()
+    if not run_id.isdigit():
+        raise FixError(f"check dispatch returned no run ID for {url}")
+    sh("gh", "run", "watch", run_id, "--exit-status", "--interval", "10")
+    checked = sh("gh", "run", "view", run_id, "--json", "headSha,conclusion",
+                 "--jq", 'select(.conclusion == "success") | .headSha').strip()
+    if checked != head:
+        raise FixError(f"no successful check for {url} at {head}")
+    sh("gh", "api", "--method", "PUT", f"repos/{{owner}}/{{repo}}/pulls/{pr['number']}/merge",
+       "-f", f"sha={head}", "-f", "merge_method=merge")
+    print(f"Merged validated repair: {url}")
+
+
 def publish(branch: str, targets: dict[str, str], body: str, draft: bool, dry_run: bool) -> None:
     title = "Rebuild patches for " + ", ".join(f"{name}@{rev[:7]}" for name, rev in targets.items())
     sh("git", "checkout", "-B", branch)
@@ -240,14 +267,16 @@ def publish(branch: str, targets: dict[str, str], body: str, draft: bool, dry_ru
     if dry_run:
         print(f"--dry-run: committed on local branch {branch}; not pushed.\n\n{body}")
         return
+    head = sh("git", "rev-parse", "HEAD").strip()
     sh("git", "push", "-q", "--force-with-lease", "origin", branch)
-    # A pull request opened with GITHUB_TOKEN can require approval for its event-triggered check.
-    sh("gh", "workflow", "run", "check.yml", "--ref", branch)
     with tempfile.TemporaryDirectory() as tmp:
         body_file = Path(tmp) / "body.md"
-        body_file.write_text(body)
-        print(sh("gh", "pr", "create", "--base", "main", "--head", branch, "--title", title,
-                 "--body-file", str(body_file), *(["--draft"] if draft else [])).strip())
+        body_file.write_text(body if draft else f"{body}\n\nValidated repair commit: `{head}`\n")
+        url = sh("gh", "pr", "create", "--base", "main", "--head", branch, "--title", title,
+                 "--body-file", str(body_file), *(["--draft"] if draft else [])).strip()
+    if draft:
+        raise FixError(f"repair failed validation: {url}")
+    merge_checked(url, branch)
 
 
 def run(ask: Ask = ask_model, dry_run: bool = False) -> int:
@@ -258,13 +287,14 @@ def run(ask: Ask = ask_model, dry_run: bool = False) -> int:
     if not targets:
         print("every pin's patches apply at upstream HEAD; nothing to fix")
         return 0
-    branch = "auto-fix/" + "-".join(f"{name}-{rev[:7]}" for name, rev in targets.items())
+    base = sh("git", "rev-parse", "--short", "HEAD").strip()
+    branch = f"auto-fix/{base}/" + "-".join(f"{name}-{rev[:7]}" for name, rev in targets.items())
     if not dry_run:
         url = sh("gh", "pr", "list", "--base", "main", "--head", branch, "--state", "open",
                  "--json", "isCrossRepository,url", "-q",
                  "map(select(.isCrossRepository == false)) | .[0].url // empty").strip()
         if url:
-            print(f"rebuild already pending review: {url}")
+            merge_checked(url, branch)
             return 0
     old_patches = {f"{n}/{p.name}": p.read_text() for n in targets for p in sorted((build.PATCHES / n).glob("*.patch"))}
     with tempfile.TemporaryDirectory(dir=build.CACHE) as t:

@@ -1,7 +1,6 @@
 # Weekly: move every upstream pin to its HEAD, rebuild, and if the built skills differ from the last
 # release: commit them to the `release` branch, tag it with the date, and publish a GitHub release
-# with a changelog and archives. If any upstream's patches no longer apply, nothing is released:
-# ci/fix_patches.py rebuilds them from their Why headers in a PR; merge it, then run this workflow.
+# with a changelog and archives. Repair PRs merge after validation.
 name: release
 
 on:
@@ -11,6 +10,7 @@ on:
 
 permissions:
   actions: write
+  checks: read
   contents: write
   pull-requests: write
 
@@ -28,8 +28,6 @@ jobs:
         with:
           cache-dependency-glob: "**/*.py"  # scripts declare their deps inline (PEP 723); no lockfile
 
-      # A moved upstream whose patches no longer apply stops the job here: no build, no release.
-      # ci/fix_patches.py rebuilds those patches in a PR; review, merge, then run this workflow.
       - name: Bump upstream pins
         env:
           GH_TOKEN: ${{ github.token }}
@@ -40,8 +38,9 @@ jobs:
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             uv run ci/fix_patches.py
-            echo "::error::An upstream moved and its patches no longer apply. Nothing was released. The rebuilt patches are in a PR (above); review, merge, then run this workflow again."
-            exit 1
+            git switch main
+            git pull --ff-only origin main
+            uv run build.py bump
           fi
 
       - name: Build
