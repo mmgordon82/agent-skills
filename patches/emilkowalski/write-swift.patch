@@ -8,7 +8,7 @@ When rebasing, retain every upstream instruction, update the extracts and their 
 and keep the body under 16,000 characters. Root-level references preserve relative paths.
 
 diff --git a/write-swift/SKILL.md b/write-swift/SKILL.md
-index 9fdf55eaf5f490da0c5712a3fdcdfb30195c9fc0..472b8c40c05c9c320f36c8b15aa309bcce383b85 100644
+index 4f44a8bf3c3662a7a6a4e55e9e697fad15331241..ae32f64bc76c6f3501d0ff9436a66a2346b3ce20 100644
 --- a/write-swift/SKILL.md
 +++ b/write-swift/SKILL.md
 @@ -32,335 +32,33 @@ Model this hierarchy of defaults. Move down a level only with a reason you can s

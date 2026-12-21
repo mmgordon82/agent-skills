@@ -8,7 +8,7 @@ When rebasing, retain every upstream instruction, update the extracts and their 
 and keep the body under 16,000 characters. Root-level references preserve relative paths.
 
 diff --git a/mobile-native/SKILL.md b/mobile-native/SKILL.md
-index b97d73d9bd5f6b283b03588b852b7a2ad3764673..28dae71ca3b16cbe5944fa5475efd99f864a6323 100644
+index 2a4216bbd83784e928ebb646ba88deeec3c7cbfa..71bb3befc9f035ad7b01d01c6a650dd5ed254a1f 100644
 --- a/mobile-native/SKILL.md
 +++ b/mobile-native/SKILL.md
 @@ -54,194 +54,7 @@ Start here. Match what the user is seeing, then read the matching section for th

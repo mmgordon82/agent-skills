@@ -8,7 +8,7 @@ When rebasing, retain every upstream instruction, update the extracts and their 
 and keep the body under 16,000 characters. Root-level references preserve relative paths.
 
 diff --git a/apple-design/SKILL.md b/apple-design/SKILL.md
-index 97ec82d4ef630ff7f6f2fd283dc04702a63fcea4..8dc0cedb65ba9eb0d78310443b9541da55c480d3 100644
+index 01ef389f3c0b7c437598873d268ccde3654a1494..4892334c4d267259c3bdd434795a8f2226ecc74f 100644
 --- a/apple-design/SKILL.md
 +++ b/apple-design/SKILL.md
 @@ -25,242 +25,9 @@ An interface is fluid when it behaves like the physical world: things respond in
