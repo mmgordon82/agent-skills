@@ -8,7 +8,7 @@ When rebasing, retain every upstream instruction, update the extracts and their 
 and keep the body under 16,000 characters. Root-level references preserve relative paths.
 
 diff --git a/animate-expo/SKILL.md b/animate-expo/SKILL.md
-index 2ab54f8a9edda2cf679fc830ab7fab874320fc00..43f60769f531c4b87df8587a54a6817fdcffb377 100644
+index 146345f42031842f0472d7739e7bc32169341459..b48e42eea49845b1fb1e47b386a55f1e07a29167 100644
 --- a/animate-expo/SKILL.md
 +++ b/animate-expo/SKILL.md
 @@ -160,32 +160,11 @@ This is the mobile-specific craft, and it's where most React Native motion dies.
@@ -35,7 +35,7 @@ index 2ab54f8a9edda2cf679fc830ab7fab874320fc00..43f60769f531c4b87df8587a54a6817f
 -| A heavy object lands, a destructive action fires | `Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)` |
 -| Operation succeeded or failed | `Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success / Error)` |
 -
--Three rules, and they're absolute:
+-Three rules:
 -
 -- **Same frame as the visual.** A haptic that lags its animation reads as a glitch, not as feedback. Fire it at the causal moment — the detent catching — not when the animation finishes.
 -- **One per semantic event** — a step, a snap, a commit. Never on scroll, never per frame, never on an entrance animation the user didn't cause.
