@@ -91,7 +91,7 @@ uv run build.py build && uv run tests/run.py
 [`.github/workflows/release.yml`](../.github/workflows/release.yml) runs every Monday and on manual dispatch (**Actions → release → Run workflow**):
 
 1. `build.py bump` moves every pin to its upstream `HEAD`. For a broken patch, the job merges a validated repair PR, updates its checkout of `main` and retries the bump once. [Repair workflow](#when-an-upstream-breaks-patches).
-2. `build.py build` writes `dist/`.
+2. `build.py build` writes `dist/`. Local builds include `security-hunt`. Release tags, the release branch and both archives exclude it.
 3. [`ci/release.py`](../ci/release.py) compares `dist/` with the last published release, as git trees (file contents and modes). If nothing changed (for example, an upstream commit only touched its CI config), it stops. No release.
 4. Otherwise it commits the moved pins to `main`, then commits `dist/` as one new commit on the **`release` branch**: the skill folders at the root, nothing else, with a `Source: <main sha>` trailer. So `git diff 20261119 20261126` (or GitHub's compare view) shows exactly what changed for users between two releases, and `npx skills add …#release` installs it.
 5. It tags that commit with the date (`20261119`; a second release that day is `20261119.2`) and publishes a GitHub release with `agent-skills-<version>.tar.gz` and `.zip`. Each archive holds the skill folders, ready to extract into a skills directory.

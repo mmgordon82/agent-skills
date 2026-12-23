@@ -4,7 +4,9 @@ import contextlib
 import io
 import json
 from pathlib import Path
+import tarfile
 import tempfile
+import zipfile
 import unittest
 from unittest.mock import Mock, patch
 
@@ -256,6 +258,9 @@ class PipelineTests(unittest.TestCase):
             (dist / "demo").mkdir(parents=True)
             release_tmp.mkdir()
             (dist / "demo" / "SKILL.md").write_text("demo")
+            local_skill = dist / "security-hunt" / "SKILL.md"
+            local_skill.parent.mkdir()
+            local_skill.write_text("local")
             calls: list[tuple[str, ...]] = []
             original_mkdtemp = tempfile.mkdtemp
 
@@ -295,6 +300,11 @@ class PipelineTests(unittest.TestCase):
             notes = notes_path.read_text()
             self.assertIn("Automated changelog generation failed", notes)
             self.assertIn("agent-skills-20990101.tar.gz", notes)
+            self.assertEqual(local_skill.read_text(), "local")
+            with tarfile.open(gh_call[-2]) as archive:
+                self.assertEqual({Path(n).as_posix() for n in archive.getnames()}, {".", "demo", "demo/SKILL.md"})
+            with zipfile.ZipFile(gh_call[-1]) as archive:
+                self.assertEqual(set(archive.namelist()), {"demo/", "demo/SKILL.md"})
             push_index = next(i for i, call in enumerate(calls) if call[:2] == ("git", "push"))
             self.assertLess(push_index, calls.index(gh_call))
 

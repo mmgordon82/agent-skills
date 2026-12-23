@@ -183,7 +183,10 @@ def main(dry_run: Annotated[bool, typer.Option(help="Write notes and archives to
     run("git", "fetch", "--tags", "--quiet")
     tip, prev = branch_tip(), published()
     work = Path(tempfile.mkdtemp(prefix="release-"))
-    tree = tree_of(DIST, work / "index")
+    bundle = work / "bundle"
+    shutil.copytree(DIST, bundle, symlinks=True,
+                    ignore=lambda directory, names: {"security-hunt"} if Path(directory) == DIST else set())
+    tree = tree_of(bundle, work / "index")
     if prev and tree == run("git", "rev-parse", f"{prev}^{{tree}}"):
         if tip and tree != run("git", "rev-parse", f"{tip}^{{tree}}") and not dry_run:
             # A failed publish left unpublished content on the branch; point it back at the release.
@@ -207,7 +210,7 @@ def main(dry_run: Annotated[bool, typer.Option(help="Write notes and archives to
         f"\n\n---\nInstall: `npx skills add mmgordon82/agent-skills#{version} -g --skill '*'` (Node.js 22.20+), "
         f"or extract `agent-skills-{version}.tar.gz` into your skills directory "
         f"(`tar xzf agent-skills-{version}.tar.gz -C ~/.agents/skills`). Skills with the same name are replaced.\n"))
-    archives = [shutil.make_archive(str(work / f"agent-skills-{version}"), fmt, root_dir=DIST) for fmt in ("gztar", "zip")]
+    archives = [shutil.make_archive(str(work / f"agent-skills-{version}"), fmt, root_dir=bundle) for fmt in ("gztar", "zip")]
     print(f"release {version} (previous: {prev[:7] if prev else 'none'})\nnotes: {notes}\n" + "\n".join(archives))
     if dry_run:
         print(notes.read_text())
