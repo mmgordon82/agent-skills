@@ -13,22 +13,30 @@ Write pstack's model settings, one model per role:
 
 "The settings file" below means the file for your harness. In Claude Code, if that file is missing, read `~/.agents/pstack-models.md` instead, where older versions of this skill wrote it.
 
+## Model values outside Cursor
+
+pstack's defaults are tiers, not model ids. Outside Cursor, write each real value in the form your subagent tool takes, using detected models and the target efforts from step 3.
+
+- If your tool takes the model and the effort as separate fields, write the value as `<model> <effort>`. In Claude Code, the `Agent` tool takes `model` and `effort` as separate fields; pass both on every spawn.
+- If your tool has no effort setting, write the model alone. The budget in step 3 leaves it as is. Mark the role as needing a choice and tell the user its target effort cannot be set.
+
 ## Steps
 
 ### 1. Detect available models
 
-Enumerate the model slugs you can pass to a subagent in this session (Cursor `Task`, Claude Code `Agent`, OpenCode `task`, Codex `spawn_agent`). That is the dependable source. If your harness also has a command that lists the user's models, prefer it for completeness (for example `opencode models` or `pi --list-models`). If you cannot detect any, ask the user to paste the slugs they have access to. Never write a real slug you have not confirmed is available. The aliases `inherit-parent` and `auto` are always valid even though they are not detected slugs.
+Enumerate the model slugs you can pass to a subagent in this session (Cursor `Task`, Claude Code `Agent`, OpenCode `task`, Codex `spawn_agent`). That is the dependable source. If your harness also has a command that lists the user's models, prefer it for completeness (for example `opencode models` or `pi --list-models`). If you cannot detect any, ask the user to paste the slugs they have access to. Never write a real slug you have not confirmed is available. The aliases `inherit-parent` and `auto` are always valid even though they are not detected slugs. Outside Cursor, the detected values are the models your subagent tool accepts, each paired with each effort level it accepts at `xhigh` or below if it has an effort setting. In Claude Code, those are the `model` and `effort` values of the `Agent` tool schema.
 
 ### 2. Load current state
 
 The default role-to-model mapping is the rule shape shown in step 5 below. If the settings file already exists, read it and treat its `# budget` line and its role values as the current choices. Otherwise start from those defaults. A line whose role is not in step 5, such as `hardest tasks`, `architect runners`, `reflect tooling`, or `why investigators`, is from a retired role. Drop it.
 
-A settings file without the `# defaults: 3` line comes from an older setup. That setup wrote a line for every role, so some of its values are old defaults, not choices. Before step 3, replace these values:
+A settings file without the `# defaults: 3` line comes from an older setup. That setup wrote a line for every role, so some of its values are old defaults, not choices. Before step 3, replace this value:
 
 - A `# budget: unlimited` line becomes `large`, because no role runs above `xhigh`.
-- A value that is exactly an older release's default for that role (a vendor model the user never picked) takes the role's tier from step 5. When you can't tell a default from a choice, keep it and ask in step 3.
 
 Every other value is the user's choice and stays, including every `inherit-parent` or `auto` value. Tell the user which values you replaced.
+
+Outside Cursor, a settings file can still hold model values that your tool can't run. After the replacement above, mark each unavailable value as needing a choice in step 3. If a tool rejects a model, use the closest valid model from the error or your harness's model list, say so, and confirm the replacement in step 3.
 
 ### 3. Budget, map, and confirm
 
@@ -47,6 +55,8 @@ The panel's different-vendor seat, including in the arena cross-judge pool, star
 ### 4. Validate
 
 Every real model written must be in the detected set and at `xhigh` or below. `inherit-parent` and `auto` always pass. If a chosen real model is not available, stop and ask again.
+
+Outside Cursor, a real value passes when your subagent tool accepts its model and, where configurable, its effort, and that effort is at `xhigh` or below. A Cursor slug passes only if your tool accepts it.
 
 ### 5. Write the rule
 
@@ -70,6 +80,25 @@ arena runners: <panel>
 arena cross-judge pool: <panel without its strongest seat>
 swarm workers: <strong at high>
 interrogate reviewers: <panel>
+```
+
+Outside Cursor, write the values in the form described in Model values outside Cursor. If the tool takes model and effort separately, add one comment line after the second comment line, so the chat that spawns a subagent knows how to pass a value. For example, in Claude Code with the `large` budget, if these three models are detected, substitute their names for the placeholders:
+
+```
+# pstack model configuration. One line per role. Delete a line to fall back to the skill default.
+# `inherit-parent` or `auto` as a value: the role runs on the parent chat model (omit the subagent `model` and spawn a general-purpose subagent). Alias entries in a panel list still count toward its fan-out.
+# A value `<model> <effort>` is the subagent tool's model and effort. Pass both on every spawn.
+# defaults: 3
+# budget: large (xhigh)
+feature, refactoring: <strong-model> xhigh
+bug-fix: <strong-model> xhigh
+perf-issue: <strong-model> xhigh
+hillclimb: <strong-model> xhigh
+judgment and prose: <strong-model> xhigh
+arena runners: <strongest-model> high, <strong-model> high, <different-vendor-model> xhigh
+arena cross-judge pool: <strong-model> high, <different-vendor-model> xhigh
+swarm workers: <strong-model> high
+interrogate reviewers: <strongest-model> high, <strong-model> high, <different-vendor-model> xhigh
 ```
 
 ### 6. Confirm

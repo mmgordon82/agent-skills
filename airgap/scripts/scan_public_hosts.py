@@ -19,7 +19,6 @@ HOST_RE = re.compile(
     r"pypi\.org|files\.pythonhosted\.org)"
     r")"
 )
-ALLOW_RE = re.compile(r"\bairgap-ok\s*:\s*(\S.*?)\s*(?:-->|\*/)?\s*$", re.IGNORECASE)
 # XML namespace URIs (xmlns="http://www.w3.org/2000/svg") are identifiers, never fetched.
 XMLNS_RE = re.compile(r"xmlns(?::[\w.-]+)?\s*=\s*[\"']$")
 SKIPPED_DIRS = {
@@ -53,7 +52,7 @@ def iter_files(roots: list[Path], errors: list[str]):
         if root.is_file():
             yield root
             continue
-        for directory, dirnames, filenames in os.walk(root):
+        for directory, dirnames, filenames in os.walk(root, onerror=lambda e: errors.append(str(e))):
             dirnames[:] = sorted(
                 name for name in dirnames if name not in SKIPPED_DIRS
             )
@@ -70,9 +69,8 @@ def display_path(path: Path) -> str:
         return str(path)
 
 
-def scan(paths: list[Path]) -> tuple[int, int, int]:
-    unexplained = 0
-    explained = 0
+def scan(paths: list[Path]) -> int:
+    findings = 0
     scanned = 0
     errors: list[str] = []
 
@@ -87,37 +85,24 @@ def scan(paths: list[Path]) -> tuple[int, int, int]:
         text = data.decode("utf-8", errors="replace")
         scanned += 1
         for number, line in enumerate(text.splitlines(), start=1):
-            found = matches_for(line)
-            if not found:
-                continue
-            allow = ALLOW_RE.search(line)
-            if allow:
-                explained += len(found)
-                verdict = f"EXPLAINED: {allow.group(1).strip()}"
-            else:
-                unexplained += len(found)
-                verdict = "UNEXPLAINED"
-            for match in found:
-                print(f"{display_path(path)}:{number}: {match} [{verdict}]")
+            for match in matches_for(line):
+                findings += 1
+                print(f"{display_path(path)}:{number}: {match}")
 
     for error in errors:
         print(f"error: {error}", file=sys.stderr)
     print(
-        f"Scanned {scanned} text files: {unexplained} unexplained, "
-        f"{explained} explained, {len(errors)} read/path errors.",
+        f"Scanned {scanned} text files: {findings} findings, {len(errors)} read/path errors.",
         file=sys.stderr,
     )
-    return unexplained, explained, len(errors)
+    return len(errors)
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("paths", nargs="+", type=Path)
     args = parser.parse_args()
-    unexplained, _explained, errors = scan(args.paths)
-    if errors:
-        return 2
-    return 1 if unexplained else 0
+    return 2 if scan(args.paths) else 0
 
 
 if __name__ == "__main__":

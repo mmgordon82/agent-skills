@@ -99,8 +99,10 @@ and per-language recipes: [references/environments.md](references/environments.m
 5. **Audit attempts** when the claim is "doesn't try to reach out": the browser request list, or a
    logging proxy / DNS sinkhole / firewall log for other programs. A blocked request is evidence of
    an attempt, not of its absence.
-6. **Scan source and shipped assets:** `python3 scripts/scan_public_hosts.py <src> <dist>`. Explain
-   every hit; mark a reviewed exception inline with `airgap-ok: <reason>`. Exit 1 = unexplained hits.
+6. **Scan source and shipped assets:** `python3 scripts/scan_public_hosts.py <src> <dist>`. Review
+   every hit. Record its location and reason for acceptance only in the audit report. Any unexplained
+   hit fails the audit. The scanner exits 0 when the scan completes, including when it finds hits,
+   and 2 on read or path errors.
 7. **Report** in the format below. Don't hide a failed probe or a skipped scenario.
 
 Script paths are relative to this skill's directory.
