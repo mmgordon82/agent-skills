@@ -185,7 +185,7 @@ def main(dry_run: Annotated[bool, typer.Option(help="Write notes and archives to
     work = Path(tempfile.mkdtemp(prefix="release-"))
     bundle = work / "bundle"
     shutil.copytree(DIST, bundle, symlinks=True,
-                    ignore=lambda directory, names: {"security-hunt"} if Path(directory) == DIST else set())
+                    ignore=lambda directory, names: {"security-hunt", "web-perimeter-audit"} if Path(directory) == DIST else set())
     tree = tree_of(bundle, work / "index")
     if prev and tree == run("git", "rev-parse", f"{prev}^{{tree}}"):
         if tip and tree != run("git", "rev-parse", f"{tip}^{{tree}}") and not dry_run:
