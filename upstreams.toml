@@ -28,7 +28,7 @@ paths = { pfd = "skills/pfd", "pfd/corpus" = "corpus", "pfd/framework" = "framew
 [mattpocock]
 license_file = "LICENSE"
 repo = "mattpocock/skills"
-rev = "255351f0a1d3a3a1b6fcf87200c1110f5e8c5777"
+rev = "688f28b1fffc493a91d0d92f4a41ec1a8a853194"
 license = "MIT"
 paths = { writing-for-agents = "skills/productivity/writing-for-agents", git-guardrails-claude-code = "skills/misc/git-guardrails-claude-code" }
 
