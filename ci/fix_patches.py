@@ -218,18 +218,17 @@ def pr_body(targets: dict[str, str], old: dict[str, build.Upstream], rewrites: d
            f"with `{MODEL}`, then checks the result. "
            + ("Resolve the failed checks before merging." if problems else
               "The release job merges the repair after the branch checks pass."), ""]
+    out += ["## Checks", ""]
+    out += [f"- {p}" for p in problems] if problems else ["All passed: build, intent checks (`ci/intent_checks.py`), "
+                                                          "added lines kept or listed as dropped, typed-only state unchanged."]
     for name, new in targets.items():
         u = old[name]
-        log = build.git("log", "--oneline", f"{u.rev}..{new}", "--", *u.paths.values(), cwd=u.cache).strip()
-        out += [f"## {name}: `{u.rev[:7]}` → `{new[:7]}`", "", "Upstream commits touching our paths:", "",
-                "```", log or "(none)", "```", ""]
+        out += ["", f"## {name}: `{u.rev[:7]}` → `{new[:7]}`", "",
+                f"[Upstream changes](https://github.com/{u.repo}/compare/{u.rev}...{new})", ""]
         for patch, rw in rewrites.get(name, []):
             out += [f"### {patch}", "", rw.summary, ""]
             if rw.dropped:
                 out += ["Dropped lines:", ""] + [f"- `{d.line.strip()}`: {d.reason}" for d in rw.dropped] + [""]
-    out += ["## Checks", ""]
-    out += [f"- {p}" for p in problems] if problems else ["All passed: build, intent checks (`ci/intent_checks.py`), "
-                                                          "added lines kept or listed as dropped, typed-only state unchanged."]
     out += ["", f"Tokens: {usage.input_tokens} in, {usage.output_tokens} out."]
     return "\n".join(out)
 
@@ -271,7 +270,12 @@ def publish(branch: str, targets: dict[str, str], body: str, draft: bool, dry_ru
     sh("git", "push", "-q", "--force-with-lease", "origin", branch)
     with tempfile.TemporaryDirectory() as tmp:
         body_file = Path(tmp) / "body.md"
-        body_file.write_text(body if draft else f"{body}\n\nValidated repair commit: `{head}`\n")
+        footer = "" if draft else f"\n\nValidated repair commit: `{head}`\n"
+        limit = 65536 - len(footer)
+        if len(body) > limit:
+            notice = "\n\nRepair report truncated to fit GitHub's PR description limit."
+            body = body[:limit - len(notice)] + notice
+        body_file.write_text(body + footer)
         url = sh("gh", "pr", "create", "--base", "main", "--head", branch, "--title", title,
                  "--body-file", str(body_file), *(["--draft"] if draft else [])).strip()
     if draft:

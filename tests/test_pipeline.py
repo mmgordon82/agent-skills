@@ -38,6 +38,7 @@ class PipelineTests(unittest.TestCase):
 
     def test_new_repair_records_only_passing_validation(self) -> None:
         head = "b" * 40
+        report = "Validation result\n" + "a" * 70000
         for draft in (True, False):
             with self.subTest(draft=draft):
                 def command(*args):
@@ -46,6 +47,9 @@ class PipelineTests(unittest.TestCase):
                     if args[:3] == ("gh", "pr", "create"):
                         body = Path(args[args.index("--body-file") + 1]).read_text()
                         self.assertEqual(f"Validated repair commit: `{head}`" in body, not draft)
+                        self.assertLessEqual(len(body), 65536)
+                        self.assertTrue(body.startswith("Validation result"))
+                        self.assertIn("truncated", body)
                         self.assertEqual("--draft" in args, draft)
                         return "pr-url"
                     return ""
@@ -55,10 +59,10 @@ class PipelineTests(unittest.TestCase):
                 ) as merge:
                     if draft:
                         with self.assertRaises(fix_patches.FixError):
-                            fix_patches.publish("branch", {}, "report", draft, False)
+                            fix_patches.publish("branch", {}, report, draft, False)
                         merge.assert_not_called()
                     else:
-                        fix_patches.publish("branch", {}, "report", draft, False)
+                        fix_patches.publish("branch", {}, report, draft, False)
                         merge.assert_called_once_with("pr-url", "branch")
 
     def test_only_validated_repair_head_can_merge(self) -> None:
